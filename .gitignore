@@ -1,0 +1,52 @@
+# ========================================
+# OpenSesame AI Stack - .gitignore
+# ========================================
+
+# ===== Sensitive files =====
+.env
+.env.local
+.env.production
+*.pem
+*.key
+
+# ===== Data directories (never commit) =====
+data/
+data/postgres/
+data/redis/
+data/openwebui/
+
+# ===== SearXNG runtime files =====
+searxng-cache/
+searxng/*.db
+searxng/uwsgi.ini
+
+# ===== Logs =====
+*.log
+logs/
+
+# ===== OS files =====
+.DS_Store
+Thumbs.db
+
+# ===== IDE =====
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+venv/
+.venv/
+
+# ===== Docker =====
+# Don't ignore docker-compose files, but ignore overrides if local-only
+# docker-compose.override.yml
+
+# ===== Backup files =====
+*.bak
+*.backup
+*~

@@ -1,0 +1,116 @@
+model_list:
+  ################################
+  # OpenAI models
+  ################################
+  - model_name: gpt-4o
+    litellm_params:
+      model: openai/gpt-4o
+      api_key: os.environ/OPENAI_API_KEY
+      # Rate limits for this model (per key, per minute)
+      rpm: 60        # requests per minute
+      tpm: 80000     # tokens per minute (example)
+
+  - model_name: gpt-4o-mini
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
+      rpm: 120       # cheaper, allow more requests
+      tpm: 120000
+
+
+  - model_name: gpt-5.1
+    litellm_params:
+      model: openai/gpt-5.1
+      api_key: os.environ/OPENAI_API_KEY
+      # optional, for reasoning content display in Open WebUI:
+      merge_reasoning_content_in_choices: true
+
+  - model_name: gpt-5.1-chat
+    litellm_params:
+      model: openai/gpt-5.1-chat-latest
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      supports_function_calling: true
+      supports_tool_choice: true
+
+  ################################
+  # Anthropic (Claude) models
+  ################################
+  - model_name: claude-4.5-sonnet
+    litellm_params:
+      model: anthropic/claude-sonnet-4-5-20250929
+      api_key: os.environ/ANTHROPIC_API_KEY
+      rpm: 40
+      tpm: 60000
+    model_info:
+      supports_function_calling: true
+      supports_tool_choice: true
+
+  - model_name: claude-haiku-4-5
+    litellm_params:
+      model: anthropic/claude-haiku-4-5-20251001
+      api_key: os.environ/ANTHROPIC_API_KEY
+      rpm: 120
+      tpm: 120000
+
+  ################################
+  # DeepSeek models
+  ################################
+  - model_name: deepseek-chat
+    litellm_params:
+      model: deepseek/deepseek-chat
+      api_key: os.environ/DEEPSEEK_API_KEY
+      rpm: 100
+      tpm: 100000
+
+  - model_name: deepseek-reasoner
+    litellm_params:
+      model: deepseek/deepseek-reasoner
+      api_key: os.environ/DEEPSEEK_API_KEY
+      rpm: 40
+      tpm: 60000
+
+
+  ################################
+  # Google Gemini models
+  ################################
+  - model_name: gemini-2.5-pro
+    litellm_params:
+      model: gemini/gemini-2.5-pro
+      api_key: os.environ/GEMINI_API_KEY
+      rpm: 60          # adjust to your quota
+      tpm: 60000       # adjust to your quota
+
+  - model_name: gemini-2.5-flash
+    litellm_params:
+      model: gemini/gemini-2.5-flash
+      api_key: os.environ/GEMINI_API_KEY
+      rpm: 120         # higher RPM for fast/cheap model
+      tpm: 120000
+
+  - model_name: nano-banana-text
+    litellm_params:
+      model: gemini/gemini-2.0-flash
+      api_key: os.environ/GEMINI_API_KEY
+    model_info:
+      hidden: true # only used for cost tracking
+litellm_settings:
+  set_verbose: true
+  # Turn on caching (LiteLLM will prefer Redis since REDIS_HOST/PORT are set)
+  cache: true
+  cache_params:
+    type: redis
+    ttl: 3600
+    namespace: "litellm.cache"
+
+general_settings:
+  master_key: SK-MSMABC2025
+  database_url: "postgresql://litellm:nexts0l@rAIlitellm@db:5432/litellm"
+  general_settings:
+  user_header_mappings:
+    - header_name: X-OpenWebUI-User-Id
+      litellm_user_role: internal_user
+    - header_name: X-OpenWebUI-User-Email
+      litellm_user_role: customer
+    - header_name: X-OpenWebUI-Chat-Id
+      litellm_user_role: session_id   # if supported in your version; otherwise store via metadata

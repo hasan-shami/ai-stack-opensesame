@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | OpenSesame AI</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            padding: 40px;
+            width: 100%;
+            max-width: 480px;
+        }
+        .logo { text-align: center; margin-bottom: 32px; }
+        .logo-icon { font-size: 48px; margin-bottom: 12px; }
+        .logo h1 { font-size: 26px; font-weight: 700; color: #1a1a2e; margin-bottom: 8px; }
+        .logo p { color: #6b7280; font-size: 15px; }
+        .form-row { display: flex; gap: 16px; }
+        .form-row .form-group { flex: 1; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 8px; }
+        label .required { color: #ef4444; }
+        input, select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.2s ease;
+            background: #f9fafb;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #0f3460;
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(15, 52, 96, 0.1);
+        }
+        
+        /* Searchable dropdown styles */
+        .country-wrapper { position: relative; }
+        .country-search {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 16px;
+            background: #f9fafb;
+        }
+        .country-search:focus {
+            outline: none;
+            border-color: #0f3460;
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(15, 52, 96, 0.1);
+        }
+        .country-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 200px;
+            overflow-y: auto;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+            display: none;
+            z-index: 100;
+        }
+        .country-dropdown.show { display: block; }
+        .country-option {
+            padding: 12px 16px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .country-option:hover { background: #f3f4f6; }
+        .country-option.selected { background: #e0e7ff; }
+        
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 8px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #0f3460 0%, #1a1a2e 100%);
+            color: white;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -5px rgba(15, 52, 96, 0.4); }
+        .btn-primary:disabled { background: #9ca3af; cursor: not-allowed; transform: none; }
+        .alert {
+            padding: 14px 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: none;
+        }
+        .alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; }
+        .alert-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a; }
+        .password-hints { font-size: 12px; color: #6b7280; margin-top: 8px; }
+        .password-hints ul { margin-top: 4px; padding-left: 16px; }
+        .password-hints li.valid { color: #16a34a; }
+        .login-link {
+            text-align: center;
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+            color: #6b7280;
+            font-size: 14px;
+        }
+        .login-link a { color: #0f3460; text-decoration: none; font-weight: 600; }
+        .terms { font-size: 12px; color: #9ca3af; text-align: center; margin-top: 16px; }
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 500px) {
+            .container { padding: 28px 24px; }
+            .form-row { flex-direction: column; gap: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <div class="logo-icon">🔐</div>
+            <h1>OpenSesame AI</h1>
+            <p>Create your account to get started</p>
+        </div>
+        <div id="errorAlert" class="alert alert-error"></div>
+        <div id="successAlert" class="alert alert-success"></div>
+        <form id="signupForm" novalidate>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="firstName">First Name <span class="required">*</span></label>
+                    <input type="text" id="firstName" name="firstName" required placeholder="John">
+                </div>
+                <div class="form-group">
+                    <label for="lastName">Last Name <span class="required">*</span></label>
+                    <input type="text" id="lastName" name="lastName" required placeholder="Doe">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="email">Email Address <span class="required">*</span></label>
+                <input type="email" id="email" name="email" required placeholder="you@example.com">
+            </div>
+            <div class="form-group">
+                <label for="password">Password <span class="required">*</span></label>
+                <input type="password" id="password" name="password" required placeholder="Create a strong password" minlength="8">
+                <div class="password-hints">
+                    Password must contain:
+                    <ul>
+                        <li id="hint-length">At least 8 characters</li>
+                        <li id="hint-upper">One uppercase letter (A-Z)</li>
+                        <li id="hint-lower">One lowercase letter (a-z)</li>
+                        <li id="hint-number">One number (0-9)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="phone">Phone Number</label>
+                <input type="tel" id="phone" name="phone" placeholder="+961 XX XXX XXX (optional)">
+            </div>
+            <div class="form-group">
+                <label for="country">Country <span class="required">*</span></label>
+                <div class="country-wrapper">
+                    <input type="text" id="countrySearch" class="country-search" placeholder="Type to search..." autocomplete="off">
+                    <input type="hidden" id="country" name="country" required>
+                    <div id="countryDropdown" class="country-dropdown"></div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" id="submitBtn">Create Account</button>
+            <p class="terms">By creating an account, you agree to our Terms of Service</p>
+        </form>
+        <p class="login-link">Already have an account? <a href="/login">Sign in</a></p>
+    </div>
+
+    <script>
+        // Complete list of countries
+        const countries = [
+            { code: "AF", name: "Afghanistan" },
+            { code: "AL", name: "Albania" },
+            { code: "DZ", name: "Algeria" },
+            { code: "AD", name: "Andorra" },
+            { code: "AO", name: "Angola" },
+            { code: "AG", name: "Antigua and Barbuda" },
+            { code: "AR", name: "Argentina" },
+            { code: "AM", name: "Armenia" },
+            { code: "AU", name: "Australia" },
+            { code: "AT", name: "Austria" },
+            { code: "AZ", name: "Azerbaijan" },
+            { code: "BS", name: "Bahamas" },
+            { code: "BH", name: "Bahrain" },
+            { code: "BD", name: "Bangladesh" },
+            { code: "BB", name: "Barbados" },
+            { code: "BY", name: "Belarus" },
+            { code: "BE", name: "Belgium" },
+            { code: "BZ", name: "Belize" },
+            { code: "BJ", name: "Benin" },
+            { code: "BT", name: "Bhutan" },
+            { code: "BO", name: "Bolivia" },
+            { code: "BA", name: "Bosnia and Herzegovina" },
+            { code: "BW", name: "Botswana" },
+            { code: "BR", name: "Brazil" },
+            { code: "BN", name: "Brunei" },
+            { code: "BG", name: "Bulgaria" },
+            { code: "BF", name: "Burkina Faso" },
+            { code: "BI", name: "Burundi" },
+            { code: "CV", name: "Cabo Verde" },
+            { code: "KH", name: "Cambodia" },
+            { code: "CM", name: "Cameroon" },
+            { code: "CA", name: "Canada" },
+            { code: "CF", name: "Central African Republic" },
+            { code: "TD", name: "Chad" },
+            { code: "CL", name: "Chile" },
+            { code: "CN", name: "China" },
+            { code: "CO", name: "Colombia" },
+            { code: "KM", name: "Comoros" },
+            { code: "CG", name: "Congo" },
+            { code: "CD", name: "Congo (DRC)" },
+            { code: "CR", name: "Costa Rica" },
+            { code: "CI", name: "Côte d'Ivoire" },
+            { code: "HR", name: "Croatia" },
+            { code: "CU", name: "Cuba" },
+            { code: "CY", name: "Cyprus" },
+            { code: "CZ", name: "Czech Republic" },
+            { code: "DK", name: "Denmark" },
+            { code: "DJ", name: "Djibouti" },
+            { code: "DM", name: "Dominica" },
+            { code: "DO", name: "Dominican Republic" },
+            { code: "EC", name: "Ecuador" },
+            { code: "EG", name: "Egypt" },
+            { code: "SV", name: "El Salvador" },
+            { code: "GQ", name: "Equatorial Guinea" },
+            { code: "ER", name: "Eritrea" },
+            { code: "EE", name: "Estonia" },
+            { code: "SZ", name: "Eswatini" },
+            { code: "ET", name: "Ethiopia" },
+            { code: "FJ", name: "Fiji" },
+            { code: "FI", name: "Finland" },
+            { code: "FR", name: "France" },
+            { code: "GA", name: "Gabon" },
+            { code: "GM", name: "Gambia" },
+            { code: "GE", name: "Georgia" },
+            { code: "DE", name: "Germany" },
+            { code: "GH", name: "Ghana" },
+            { code: "GR", name: "Greece" },
+            { code: "GD", name: "Grenada" },
+            { code: "GT", name: "Guatemala" },
+            { code: "GN", name: "Guinea" },
+            { code: "GW", name: "Guinea-Bissau" },
+            { code: "GY", name: "Guyana" },
+            { code: "HT", name: "Haiti" },
+            { code: "HN", name: "Honduras" },
+            { code: "HU", name: "Hungary" },
+            { code: "IS", name: "Iceland" },
+            { code: "IN", name: "India" },
+            { code: "ID", name: "Indonesia" },
+            { code: "IR", name: "Iran" },
+            { code: "IQ", name: "Iraq" },
+            { code: "IE", name: "Ireland" },
+            { code: "IL", name: "Israel" },
+            { code: "IT", name: "Italy" },
+            { code: "JM", name: "Jamaica" },
+            { code: "JP", name: "Japan" },
+            { code: "JO", name: "Jordan" },
+            { code: "KZ", name: "Kazakhstan" },
+            { code: "KE", name: "Kenya" },
+            { code: "KI", name: "Kiribati" },
+            { code: "KP", name: "North Korea" },
+            { code: "KR", name: "South Korea" },
+            { code: "KW", name: "Kuwait" },
+            { code: "KG", name: "Kyrgyzstan" },
+            { code: "LA", name: "Laos" },
+            { code: "LV", name: "Latvia" },
+            { code: "LB", name: "Lebanon" },
+            { code: "LS", name: "Lesotho" },
+            { code: "LR", name: "Liberia" },
+            { code: "LY", name: "Libya" },
+            { code: "LI", name: "Liechtenstein" },
+            { code: "LT", name: "Lithuania" },
+            { code: "LU", name: "Luxembourg" },
+            { code: "MG", name: "Madagascar" },
+            { code: "MW", name: "Malawi" },
+            { code: "MY", name: "Malaysia" },
+            { code: "MV", name: "Maldives" },
+            { code: "ML", name: "Mali" },
+            { code: "MT", name: "Malta" },
+            { code: "MH", name: "Marshall Islands" },
+            { code: "MR", name: "Mauritania" },
+            { code: "MU", name: "Mauritius" },
+            { code: "MX", name: "Mexico" },
+            { code: "FM", name: "Micronesia" },
+            { code: "MD", name: "Moldova" },
+            { code: "MC", name: "Monaco" },
+            { code: "MN", name: "Mongolia" },
+            { code: "ME", name: "Montenegro" },
+            { code: "MA", name: "Morocco" },
+            { code: "MZ", name: "Mozambique" },
+            { code: "MM", name: "Myanmar" },
+            { code: "NA", name: "Namibia" },
+            { code: "NR", name: "Nauru" },
+            { code: "NP", name: "Nepal" },
+            { code: "NL", name: "Netherlands" },
+            { code: "NZ", name: "New Zealand" },
+            { code: "NI", name: "Nicaragua" },
+            { code: "NE", name: "Niger" },
+            { code: "NG", name: "Nigeria" },
+            { code: "MK", name: "North Macedonia" },
+            { code: "NO", name: "Norway" },
+            { code: "OM", name: "Oman" },
+            { code: "PK", name: "Pakistan" },
+            { code: "PW", name: "Palau" },
+            { code: "PS", name: "Palestine" },
+            { code: "PA", name: "Panama" },
+            { code: "PG", name: "Papua New Guinea" },
+            { code: "PY", name: "Paraguay" },
+            { code: "PE", name: "Peru" },
+            { code: "PH", name: "Philippines" },
+            { code: "PL", name: "Poland" },
+            { code: "PT", name: "Portugal" },
+            { code: "QA", name: "Qatar" },
+            { code: "RO", name: "Romania" },
+            { code: "RU", name: "Russia" },
+            { code: "RW", name: "Rwanda" },
+            { code: "KN", name: "Saint Kitts and Nevis" },
+            { code: "LC", name: "Saint Lucia" },
+            { code: "VC", name: "Saint Vincent and the Grenadines" },
+            { code: "WS", name: "Samoa" },
+            { code: "SM", name: "San Marino" },
+            { code: "ST", name: "Sao Tome and Principe" },
+            { code: "SA", name: "Saudi Arabia" },
+            { code: "SN", name: "Senegal" },
+            { code: "RS", name: "Serbia" },
+            { code: "SC", name: "Seychelles" },
+            { code: "SL", name: "Sierra Leone" },
+            { code: "SG", name: "Singapore" },
+            { code: "SK", name: "Slovakia" },
+            { code: "SI", name: "Slovenia" },
+            { code: "SB", name: "Solomon Islands" },
+            { code: "SO", name: "Somalia" },
+            { code: "ZA", name: "South Africa" },
+            { code: "SS", name: "South Sudan" },
+            { code: "ES", name: "Spain" },
+            { code: "LK", name: "Sri Lanka" },
+            { code: "SD", name: "Sudan" },
+            { code: "SR", name: "Suriname" },
+            { code: "SE", name: "Sweden" },
+            { code: "CH", name: "Switzerland" },
+            { code: "SY", name: "Syria" },
+            { code: "TW", name: "Taiwan" },
+            { code: "TJ", name: "Tajikistan" },
+            { code: "TZ", name: "Tanzania" },
+            { code: "TH", name: "Thailand" },
+            { code: "TL", name: "Timor-Leste" },
+            { code: "TG", name: "Togo" },
+            { code: "TO", name: "Tonga" },
+            { code: "TT", name: "Trinidad and Tobago" },
+            { code: "TN", name: "Tunisia" },
+            { code: "TR", name: "Turkey" },
+            { code: "TM", name: "Turkmenistan" },
+            { code: "TV", name: "Tuvalu" },
+            { code: "UG", name: "Uganda" },
+            { code: "UA", name: "Ukraine" },
+            { code: "AE", name: "United Arab Emirates" },
+            { code: "GB", name: "United Kingdom" },
+            { code: "US", name: "United States" },
+            { code: "UY", name: "Uruguay" },
+            { code: "UZ", name: "Uzbekistan" },
+            { code: "VU", name: "Vanuatu" },
+            { code: "VA", name: "Vatican City" },
+            { code: "VE", name: "Venezuela" },
+            { code: "VN", name: "Vietnam" },
+            { code: "YE", name: "Yemen" },
+            { code: "ZM", name: "Zambia" },
+            { code: "ZW", name: "Zimbabwe" }
+        ];
+
+        const searchInput = document.getElementById('countrySearch');
+        const hiddenInput = document.getElementById('country');
+        const dropdown = document.getElementById('countryDropdown');
+
+        function renderDropdown(filter = '') {
+            const filtered = countries.filter(c => 
+                c.name.toLowerCase().includes(filter.toLowerCase())
+            );
+            
+            dropdown.innerHTML = filtered.map(c => 
+                `<div class="country-option" data-code="${c.code}" data-name="${c.name}">${c.name}</div>`
+            ).join('');
+            
+            dropdown.classList.add('show');
+        }
+
+        searchInput.addEventListener('focus', () => renderDropdown(searchInput.value));
+        searchInput.addEventListener('input', (e) => renderDropdown(e.target.value));
+
+        dropdown.addEventListener('click', (e) => {
+            if (e.target.classList.contains('country-option')) {
+                const code = e.target.dataset.code;
+                const name = e.target.dataset.name;
+                searchInput.value = name;
+                hiddenInput.value = code;
+                dropdown.classList.remove('show');
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.country-wrapper')) {
+                dropdown.classList.remove('show');
+            }
+        });
+
+        // Password validation
+        const passwordInput = document.getElementById('password');
+        const hints = {
+            length: document.getElementById('hint-length'),
+            upper: document.getElementById('hint-upper'),
+            lower: document.getElementById('hint-lower'),
+            number: document.getElementById('hint-number')
+        };
+
+        passwordInput.addEventListener('input', function() {
+            const p = this.value;
+            hints.length.classList.toggle('valid', p.length >= 8);
+            hints.upper.classList.toggle('valid', /[A-Z]/.test(p));
+            hints.lower.classList.toggle('valid', /[a-z]/.test(p));
+            hints.number.classList.toggle('valid', /\d/.test(p));
+        });
+
+        // Form submission
+        document.getElementById('signupForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const errorAlert = document.getElementById('errorAlert');
+            const successAlert = document.getElementById('successAlert');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            errorAlert.style.display = 'none';
+            successAlert.style.display = 'none';
+
+            const data = {
+                first_name: document.getElementById('firstName').value.trim(),
+                last_name: document.getElementById('lastName').value.trim(),
+                email: document.getElementById('email').value.trim().toLowerCase(),
+                password: document.getElementById('password').value,
+                phone_number: document.getElementById('phone').value.trim() || null,
+                country: document.getElementById('country').value
+            };
+
+            // Validation
+            if (!data.first_name || !data.last_name) {
+                errorAlert.textContent = 'Please enter your full name';
+                errorAlert.style.display = 'block';
+                return;
+            }
+            if (!data.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+                errorAlert.textContent = 'Please enter a valid email address';
+                errorAlert.style.display = 'block';
+                return;
+            }
+            const p = data.password;
+            if (p.length < 8 || !/[A-Z]/.test(p) || !/[a-z]/.test(p) || !/\d/.test(p)) {
+                errorAlert.textContent = 'Password does not meet the requirements';
+                errorAlert.style.display = 'block';
+                return;
+            }
+            if (!data.country) {
+                errorAlert.textContent = 'Please select your country';
+                errorAlert.style.display = 'block';
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner"></span>Creating account...';
+
+            try {
+                const response = await fetch('/api/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    successAlert.textContent = result.message;
+                    successAlert.style.display = 'block';
+                    this.reset();
+                    setTimeout(() => { window.location.href = '/login'; }, 2000);
+                } else {
+                    errorAlert.textContent = result.detail || 'Failed to create account';
+                    errorAlert.style.display = 'block';
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Create Account';
+                }
+            } catch (err) {
+                errorAlert.textContent = 'Network error. Please try again.';
+                errorAlert.style.display = 'block';
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Create Account';
+            }
+        });
+    </script>
+</body>
+</html>

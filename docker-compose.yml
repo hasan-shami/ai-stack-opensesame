@@ -1,0 +1,205 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: litellm-db
+    restart: unless-stopped
+    networks:
+      - ai-stack-net
+    environment:
+      POSTGRES_DB: litellm
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: litellm-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    networks:
+      - ai-stack-net
+    volumes:
+      - ./data/redis:/data
+
+  litellm:
+    image: ghcr.io/berriai/litellm-database:main-stable
+    container_name: litellm
+    restart: unless-stopped
+    depends_on:
+      - db
+      - redis
+    ports:
+      - "4000:4000"
+    networks:
+      - ai-stack-net
+    environment:
+      # Postgres (LiteLLM DB: keys, spend logs, etc.)
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@db:5432/litellm
+
+      # LiteLLM master admin key (for creating per-employee keys & logging into UI)
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+
+      # Upstream provider keys (replace with real ones)
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+
+      # Redis for caching (+ later rate limits)
+      REDIS_HOST: litellm-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ""   # if you later secure Redis with a password
+
+      STORE_MODEL_IN_DB: true
+      # Optional: tune rate-limit window (seconds)
+      # LITELLM_RATE_LIMIT_WINDOW_SIZE: 60
+
+    volumes:
+      - ./litellm_config.yaml:/app/config.yaml
+    command:
+      - "--config=/app/config.yaml"
+      - "--detailed_debug"
+
+  webui:
+    # OLD VERSION image: ghcr.io/open-webui/open-webui:main
+    image: opensesameai/open-webui:6f1486f-opensesame-beta
+    container_name: open-webui
+    restart: unless-stopped
+    depends_on:
+      - litellm
+      - searxng
+    ports:
+      - "127.0.0.1:3000:8080"
+    networks:
+      - ai-stack-net
+      - search-net
+    environment:
+      DEFAULT_USER_ROLE: user
+
+      # Make Open WebUI talk to LiteLLM as if it were OpenAI
+      OPENAI_API_BASE_URL: http://litellm:4000/v1
+      OPENAI_API_KEY: ${LITELLM_MASTER_KEY}
+      ENABLE_OPENAI_API: "true"
+
+      # IMPORTANT for reverse proxy / HTTPS:
+      WEBUI_URL: https://opensesameai.online
+
+      # Behind a reverse proxy → trust X-Forwarded-* headers
+      FORWARDED_ALLOW_IPS: "*"
+
+      # Cookie flags for HTTPS
+      WEBUI_SESSION_COOKIE_SECURE: true
+      WEBUI_AUTH_COOKIE_SECURE: true
+      WEBUI_SESSION_COOKIE_SAME_SITE: lax
+      WEBUI_AUTH_COOKIE_SAME_SITE: lax
+      ENABLE_ADMIN_CHAT_ACCESS: false
+      ENABLE_ADMIN_EXPORT: false
+      ENABLE_FORWARD_USER_INFO_HEADERS: true
+      WEBUI_NAME: "OpenSesame AI"
+
+      # For /api/v1/usage/me (connect to LiteLLM Postgres)
+      LITELLM_DB_URL: postgresql+psycopg2://litellm:${POSTGRES_PASSWORD}@db:5432/litellm
+
+      # ===== AUTH0 OIDC CONFIGURATION =====
+      ENABLE_OAUTH_SIGNUP: "true"
+      OAUTH_MERGE_ACCOUNTS_BY_EMAIL: "true"
+      OAUTH_PROVIDER_NAME: "Auth0"
+      OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID}
+      OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET}
+      OPENID_PROVIDER_URL: "https://opensesameai.eu.auth0.com/.well-known/openid-configuration"
+      OAUTH_SCOPES: "openid profile email"
+
+      # ===== DISABLE LOCAL LOGIN (Auth0 only) =====
+      ENABLE_LOGIN_FORM: "false"
+      ENABLE_SIGNUP: "false"
+
+      # ===== WEB SEARCH SEARXNG VARS =====
+      ENABLE_RAG_WEB_SEARCH: ${ENABLE_RAG_WEB_SEARCH}
+      RAG_WEB_SEARCH_ENGINE: ${RAG_WEB_SEARCH_ENGINE}
+      SEARXNG_QUERY_URL: ${SEARXNG_QUERY_URL}
+      ENABLE_FUNCTION_CALLING: ${ENABLE_FUNCTION_CALLING}
+      FUNCTION_CALLING_PROVIDER: ${FUNCTION_CALLING_PROVIDER}
+      RAG_WEB_SEARCH_RESULT_COUNT: ${RAG_WEB_SEARCH_RESULT_COUNT:-5}
+      RAG_WEB_SEARCH_CONCURRENT_REQUESTS: ${RAG_WEB_SEARCH_CONCURRENT_REQUESTS:-10}
+    volumes:
+      - ./data/openwebui:/app/backend/data
+
+  metabase:
+    image: metabase/metabase:latest
+    container_name: metabase
+    restart: unless-stopped
+    depends_on:
+      - db
+    ports:
+      - "127.0.0.1:3001:3000"
+    networks:
+      - ai-stack-net
+    environment:
+      MB_DB_TYPE: ${MB_DB_TYPE}
+      MB_DB_DBNAME: ${MB_DB_DBNAME}
+      MB_DB_PORT: ${MB_DB_PORT}
+      MB_DB_USER: ${MB_DB_USER}
+      MB_DB_PASS: ${MB_DB_PASS}
+      MB_DB_HOST: ${MB_DB_HOST}
+
+      # strongly recommended behind a proxy:
+      MB_SITE_URL: https://metabase.opensesameai.online
+
+      # Beirut reporting consistency:
+      MB_REPORT_TIMEZONE: Asia/Beirut
+      JAVA_TIMEZONE: Asia/Beirut
+
+      # keep RAM bounded on a 2GB droplet:
+      JAVA_OPTS: -Xms256m -Xmx512m
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+
+  auth-api:
+    build:
+      context: ./auth-api
+      dockerfile: Dockerfile
+    container_name: auth-api
+    restart: unless-stopped
+    networks:
+      - ai-stack-net
+    ports:
+      - "127.0.0.1:3002:8000"
+    environment:
+      AUTH0_DOMAIN: "opensesameai.eu.auth0.com"          # Your Auth0 domain
+      AUTH0_CLIENT_ID: ${OAUTH_CLIENT_ID}            # Your Auth0 Client ID
+      AUTH0_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET}    # Your Auth0 Client Secret
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@db:5432/litellm
+      ALLOWED_ORIGINS: "https://www.opensesameai.online,https://opensesameai.online"
+    depends_on:
+      - db
+
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    container_name: searxng
+    restart: unless-stopped
+    networks:
+      - ai-stack-net
+      - search-net
+    expose:
+      - "8080"
+    volumes:
+      - ./searxng:/etc/searxng:rw
+      - searxng-cache:/var/cache/searxng:rw
+    environment:
+      - SEARXNG_BASE_URL=http://searxng:8080/
+    # Note: some setups need extra caps on first boot; after first run you can harden with cap_drop (see below)
+
+
+networks:
+  ai-stack-net:
+    driver: bridge
+  search-net:
+    driver: bridge
+
+volumes:
+  searxng-cache:
